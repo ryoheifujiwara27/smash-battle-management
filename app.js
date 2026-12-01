@@ -40,6 +40,13 @@
   var FIGHTER_BY_NAME = {};
   for (var fi = 0; fi < FIGHTERS.length; fi++) FIGHTER_BY_NAME[FIGHTERS[fi].name] = FIGHTERS[fi];
 
+  /* キャラ選択画面の表示順（50音順）。漢字・英字を含む名前は yomi で並べる。
+     FIGHTERS 自体の並び（ファイター番号順）は変えない。 */
+  var kanaCollator = new Intl.Collator('ja');
+  var FIGHTERS_KANA = FIGHTERS.slice().sort(function (a, b) {
+    return kanaCollator.compare(a.yomi || a.name, b.yomi || b.name);
+  });
+
   /* ---------- ストレージ ---------- */
 
   function loadBattles() {
@@ -417,7 +424,7 @@
     var current = picks[pickerState.targetId];
     var q = (query || '').trim().toLowerCase();
 
-    var list = FIGHTERS.filter(function (f) {
+    var list = FIGHTERS_KANA.filter(function (f) {
       if (!q) return true;
       var series = SERIES[f.series];
       return f.name.toLowerCase().indexOf(q) >= 0 ||
