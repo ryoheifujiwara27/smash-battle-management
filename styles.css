@@ -1,6 +1,8 @@
 /* =========================================================
    SMASH RECORD - スマブラSP 戦績トラッカー
-   ダーク基調 / スマートフォン最適化
+   ダーク / ライトテーマ / スマートフォン最適化
+   テーマは <html data-theme="dark|light"> で切り替える（app.js / index.html の
+   先頭スクリプトが設定）。色は必ず下の変数経由で指定し、直書きしないこと。
    ========================================================= */
 
 :root {
@@ -19,6 +21,56 @@
   --radius: 14px;
   --shadow: 0 10px 30px rgba(0, 0, 0, .45);
   --safe-b: env(safe-area-inset-bottom, 0px);
+
+  /* テーマで切り替わる補助色 */
+  --glow-1: rgba(255, 59, 48, .18);
+  --glow-2: rgba(255, 138, 0, .10);
+  --header-bg: linear-gradient(160deg, rgba(255, 59, 48, .22), rgba(255, 138, 0, .06) 55%, transparent);
+  --glass: rgba(11, 13, 20, .92);       /* タブ帯など半透明の面 */
+  --glass-soft: rgba(11, 13, 20, .55);  /* ヘッダー上の小さなボタン */
+  --tip-bg: rgba(11, 13, 20, .94);
+  --toast-bg: rgba(31, 36, 52, .97);
+  --backdrop: rgba(4, 6, 12, .72);
+  --sheet-shadow: 0 -14px 40px rgba(0, 0, 0, .6);
+  --track: rgba(255, 255, 255, .08);
+  --press: #262c3e;
+  --mine: #8ec5ff;
+  --ficon-border: rgba(255, 255, 255, .16);
+  --ficon-shade: inset 0 0 10px rgba(0, 0, 0, .35);
+  color-scheme: dark;
+}
+
+/* ライトテーマ（明示選択時、または「自動」で端末がライトのとき） */
+:root[data-theme="light"] {
+  --bg: #f3f4f8;
+  --bg-2: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #eef0f5;
+  --line: #d9dde7;
+  --text: #171a24;
+  --text-dim: #5d6478;
+  --accent: #e5281d;
+  --accent-2: #f07800;
+  --win: #0e9f7a;
+  --lose: #e0284d;
+  --even: #b88300;
+  --shadow: 0 8px 24px rgba(23, 26, 36, .10);
+
+  --glow-1: rgba(255, 59, 48, .10);
+  --glow-2: rgba(255, 138, 0, .07);
+  --header-bg: linear-gradient(160deg, rgba(255, 59, 48, .12), rgba(255, 138, 0, .04) 55%, transparent);
+  --glass: rgba(243, 244, 248, .92);
+  --glass-soft: rgba(255, 255, 255, .7);
+  --tip-bg: rgba(255, 255, 255, .97);
+  --toast-bg: rgba(255, 255, 255, .98);
+  --backdrop: rgba(23, 26, 36, .45);
+  --sheet-shadow: 0 -10px 30px rgba(23, 26, 36, .18);
+  --track: rgba(23, 26, 36, .08);
+  --press: #e4e7ef;
+  --mine: #1f6fd1;
+  --ficon-border: rgba(0, 0, 0, .10);
+  --ficon-shade: inset 0 0 8px rgba(0, 0, 0, .12);
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
@@ -29,8 +81,8 @@ body {
   margin: 0;
   min-height: 100vh;
   background:
-    radial-gradient(1000px 500px at 50% -10%, rgba(255, 59, 48, .18), transparent 60%),
-    radial-gradient(700px 400px at 100% 10%, rgba(255, 138, 0, .10), transparent 60%),
+    radial-gradient(1000px 500px at 50% -10%, var(--glow-1), transparent 60%),
+    radial-gradient(700px 400px at 100% 10%, var(--glow-2), transparent 60%),
     var(--bg);
   color: var(--text);
   font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP",
@@ -45,7 +97,7 @@ body {
   position: relative;
   padding: 22px 16px 18px;
   text-align: center;
-  background: linear-gradient(160deg, rgba(255, 59, 48, .22), rgba(255, 138, 0, .06) 55%, transparent);
+  background: var(--header-bg);
   border-bottom: 1px solid var(--line);
   overflow: hidden;
 }
@@ -106,7 +158,7 @@ body {
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
   padding: 10px 12px;
-  background: rgba(11, 13, 20, .92);
+  background: var(--glass);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
 }
@@ -431,7 +483,7 @@ input:focus-visible + .result-btn {
   padding: 5px 11px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: rgba(11, 13, 20, .55);
+  background: var(--glass-soft);
   backdrop-filter: blur(6px);
   color: var(--text-dim);
   font: inherit;
@@ -792,7 +844,7 @@ input:focus-visible + .result-btn {
   z-index: 3;
   padding: 8px 10px;
   border-radius: 9px;
-  background: rgba(11, 13, 20, .94);
+  background: var(--tip-bg);
   border: 1px solid var(--line);
   color: var(--text);
   font-size: 12px;
@@ -916,7 +968,7 @@ input:focus-visible + .result-btn {
   min-width: 0;
 }
 
-.match__char--mine { color: #8ec5ff; }
+.match__char--mine { color: var(--mine); }
 
 .match__sep {
   font-size: 11px;
@@ -1033,7 +1085,7 @@ input:focus-visible + .result-btn {
   height: 6px;
   margin: 6px 0 4px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, .08);
+  background: var(--track);
   overflow: hidden;
 }
 
@@ -1078,7 +1130,7 @@ input:focus-visible + .result-btn {
   z-index: 50;
   padding: 11px 18px;
   border-radius: 999px;
-  background: rgba(31, 36, 52, .97);
+  background: var(--toast-bg);
   border: 1px solid var(--line);
   box-shadow: var(--shadow);
   font-size: 13px;
@@ -1104,8 +1156,8 @@ input:focus-visible + .result-btn {
   height: 34px;
   border-radius: 50%;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, .16);
-  box-shadow: inset 0 0 10px rgba(0, 0, 0, .35);
+  border: 1px solid var(--ficon-border);
+  box-shadow: var(--ficon-shade);
   vertical-align: middle;
 }
 
@@ -1160,7 +1212,7 @@ input:focus-visible + .result-btn {
   transition: border-color .15s, background .15s;
 }
 
-.picker-btn:active { background: #262c3e; }
+.picker-btn:active { background: var(--press); }
 
 .picker-btn:focus-visible {
   outline: none;
@@ -1215,7 +1267,7 @@ body.is-locked { overflow: hidden; }
 .picker__backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(4, 6, 12, .72);
+  background: var(--backdrop);
   backdrop-filter: blur(3px);
 }
 
@@ -1231,7 +1283,7 @@ body.is-locked { overflow: hidden; }
   border: 1px solid var(--line);
   border-bottom: none;
   border-radius: 20px 20px 0 0;
-  box-shadow: 0 -14px 40px rgba(0, 0, 0, .6);
+  box-shadow: var(--sheet-shadow);
   animation: sheet-up .22s ease;
 }
 
@@ -1360,4 +1412,31 @@ body.is-locked { overflow: hidden; }
     animation-duration: .001ms !important;
     transition-duration: .001ms !important;
   }
+}
+
+/* ---------- テーマ切り替えボタン（ヘッダー右上） ---------- */
+
+.theme-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--glass-soft);
+  backdrop-filter: blur(6px);
+  color: var(--text);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.theme-btn:focus-visible {
+  outline: none;
+  border-color: var(--accent);
 }
