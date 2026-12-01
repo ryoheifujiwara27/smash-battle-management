@@ -6,12 +6,24 @@
 <meta name="theme-color" content="#0d0f16">
 <title>SMASH RECORD - スマブラSP 戦績トラッカー</title>
 <!-- 更新時は ?v= の値を変えて、スマホ等のブラウザキャッシュに古いファイルを使わせない -->
-<link rel="stylesheet" href="styles.css?v=20261201">
+<!-- テーマを描画前に決めて、ダーク→ライトのチラつきを防ぐ（切り替え操作は app.js） -->
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem('smash-record/theme/v1'); } catch (e) {}
+  if (t !== 'light' && t !== 'dark') {
+    t = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  }
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+<link rel="stylesheet" href="styles.css?v=20261201b">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
 </head>
 <body>
 
 <header class="app-header">
+  <button type="button" class="theme-btn" id="themeBtn" aria-label="テーマを切り替え">◐</button>
   <div class="app-header__inner">
     <h1 class="logo"><span class="logo__mark">⚔</span><span class="logo__text">SMASH<em>RECORD</em></span></h1>
     <!-- 同期状態は画面をまたぐ情報なので、どのタブにいても見えるヘッダーに置く。
@@ -282,10 +294,10 @@
 <!-- Supabase クライアント。読み込めない環境では sync.js が自動的に
      クラウド同期を無効化し、アプリはローカル動作のまま起動します。 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4/dist/umd/supabase.js"></script>
-<script src="supabase-config.js?v=20261201"></script>
-<script src="sync.js?v=20261201"></script>
-<script src="voice.js?v=20261201"></script>
-<script src="characters.js?v=20261201"></script>
-<script src="app.js?v=20261201"></script>
+<script src="supabase-config.js?v=20261201b"></script>
+<script src="sync.js?v=20261201b"></script>
+<script src="voice.js?v=20261201b"></script>
+<script src="characters.js?v=20261201b"></script>
+<script src="app.js?v=20261201b"></script>
 </body>
 </html>

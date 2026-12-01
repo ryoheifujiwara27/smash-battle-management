@@ -1535,9 +1535,61 @@
     renderAccount(st);
   }
 
+  /* ---------- テーマ（自動 / ライト / ダーク） ----------
+     選択は端末ごとの見た目の好みなので、クラウド同期せず localStorage にだけ持つ。
+     表示時のチラつきを防ぐため、初回の適用は index.html の <head> 内スクリプトで行い、
+     ここではボタン操作と端末設定の変化への追従を担当する。 */
+
+  var THEME_KEY = 'smash-record/theme/v1';
+  var THEME_ORDER = ['auto', 'light', 'dark'];
+  var THEME_LABEL = { auto: '自動（端末に合わせる）', light: 'ライト', dark: 'ダーク' };
+  var THEME_ICON = { auto: '◐', light: '☀', dark: '☾' };
+  var themeMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+
+  function loadThemeChoice() {
+    try {
+      var t = localStorage.getItem(THEME_KEY);
+      return t === 'light' || t === 'dark' ? t : 'auto';
+    } catch (e) { return 'auto'; }
+  }
+
+  function applyTheme(choice) {
+    var resolved = choice === 'auto' ? (themeMedia && themeMedia.matches ? 'light' : 'dark') : choice;
+    document.documentElement.setAttribute('data-theme', resolved);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', resolved === 'light' ? '#f3f4f8' : '#0d0f16');
+    var btn = $('themeBtn');
+    if (btn) {
+      btn.textContent = THEME_ICON[choice];
+      btn.setAttribute('aria-label', 'テーマ: ' + THEME_LABEL[choice] + '（タップで切り替え）');
+      btn.title = 'テーマ: ' + THEME_LABEL[choice];
+    }
+  }
+
+  function initTheme() {
+    applyTheme(loadThemeChoice());
+    $('themeBtn').addEventListener('click', function () {
+      var cur = loadThemeChoice();
+      var next = THEME_ORDER[(THEME_ORDER.indexOf(cur) + 1) % THEME_ORDER.length];
+      try {
+        if (next === 'auto') localStorage.removeItem(THEME_KEY);
+        else localStorage.setItem(THEME_KEY, next);
+      } catch (e) { /* 保存できなくても今回の表示だけは切り替える */ }
+      applyTheme(next);
+      showToast('テーマ: ' + THEME_LABEL[next]);
+    });
+    /* 「自動」のときは端末のダーク/ライト切り替えに追従する */
+    if (themeMedia) {
+      var onChange = function () { if (loadThemeChoice() === 'auto') applyTheme('auto'); };
+      if (themeMedia.addEventListener) themeMedia.addEventListener('change', onChange);
+      else if (themeMedia.addListener) themeMedia.addListener(onChange);
+    }
+  }
+
   /* ---------- 初期化 ---------- */
 
   function init() {
+    initTheme();
     battles = loadBattles();
     tombstones = loadTombstones();
     gspRecords = loadGsp(GSP_KEY).filter(isValidGsp);
