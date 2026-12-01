@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0d0f16">
+<meta name="theme-color" content="#08080c">
 <title>SMASH RECORD - スマブラSP 戦績トラッカー</title>
 <!-- 更新時は ?v= の値を変えて、スマホ等のブラウザキャッシュに古いファイルを使わせない -->
 <!-- テーマを描画前に決めて、ダーク→ライトのチラつきを防ぐ（切り替え操作は app.js） -->
@@ -17,50 +17,52 @@
   document.documentElement.setAttribute('data-theme', t);
 })();
 </script>
-<link rel="stylesheet" href="styles.css?v=20261201b">
+<!-- フォント: 英数字は Barlow Condensed（斜体）、日本語は M PLUS 1p。どちらも Google Fonts の無料フォント。
+     読み込めない環境では端末のフォントで表示される -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800;1,900&family=M+PLUS+1p:wght@700;800;900&display=swap">
+<link rel="stylesheet" href="styles.css?v=20261201c">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
 </head>
 <body>
 
-<header class="app-header">
-  <button type="button" class="theme-btn" id="themeBtn" aria-label="テーマを切り替え">◐</button>
-  <div class="app-header__inner">
-    <h1 class="logo"><span class="logo__mark">⚔</span><span class="logo__text">SMASH<em>RECORD</em></span></h1>
-    <!-- 同期状態は画面をまたぐ情報なので、どのタブにいても見えるヘッダーに置く。
-         サブタイトルと同じ行に並べることで、ロゴと重なりようがない。
-         タップでクラウド同期カードへ移動する。未設定の環境では非表示。 -->
-    <div class="app-header__meta">
-      <p class="logo__sub">スマブラSP 戦績トラッカー</p>
-      <button type="button" class="hsync" id="headerSync" hidden>
-        <span class="hsync__dot" aria-hidden="true"></span>
-        <span class="hsync__text" id="headerSyncText"></span>
-      </button>
-    </div>
+<header class="topbar">
+  <h1 class="logo" aria-label="SMASH RECORD スマブラSP 戦績トラッカー">SMASH <span>RECORD</span></h1>
+  <div class="topbar__acts">
+    <!-- 同期状態はどのタブにいても見えるようにヘッダーに置く。タップでクラウド同期カードへ移動。
+         未設定の環境では非表示 -->
+    <button type="button" class="hsync" id="headerSync" hidden>
+      <span class="hsync__dot" aria-hidden="true"></span>
+      <span class="hsync__text" id="headerSyncText"></span>
+    </button>
+    <button type="button" class="theme-btn" id="themeBtn" aria-label="テーマを切り替え">◐</button>
   </div>
 </header>
 
-<nav class="tabs" role="tablist">
-  <button class="tab is-active" role="tab" data-tab="record">記録</button>
-  <button class="tab" role="tab" data-tab="history">履歴</button>
-  <button class="tab" role="tab" data-tab="stats">分析</button>
-</nav>
 
 <main class="content">
 
   <!-- ============ 記録 ============ -->
   <section class="panel is-active" id="panel-record" data-panel="record">
-    <div class="summary" id="summaryTop">
-      <div class="summary__item"><span class="summary__num" id="sumTotal">0</span><span class="summary__label">対戦</span></div>
-      <div class="summary__item summary__item--win"><span class="summary__num" id="sumWin">0</span><span class="summary__label">勝利</span></div>
-      <div class="summary__item summary__item--lose"><span class="summary__num" id="sumLose">0</span><span class="summary__label">敗北</span></div>
-      <div class="summary__item"><span class="summary__num" id="sumRate">-</span><span class="summary__label">勝率</span></div>
+    <!-- 今日（0時区切り）の成績 -->
+    <div class="card today" id="todayCard">
+      <span class="label">TODAY<em>今日の勝率</em></span>
+      <div class="today__meter">
+        <div class="today__pct" id="todayRate">--</div>
+        <div class="today__wl"><div class="w" id="todayWin">0 WIN</div><div class="l" id="todayLose">0 LOSE</div></div>
+      </div>
+      <div class="today__track" id="todayTrack" hidden></div>
+      <p class="today__empty" id="todayEmpty">今日はまだ対戦していません</p>
+      <div class="today__foot"><span id="todayTotal"></span><b class="today__streak" id="todayStreak"></b></div>
     </div>
 
-    <form id="battleForm" class="card form" autocomplete="off">
-      <div class="card__head">
-        <h2 class="card__title">対戦を記録</h2>
+    <!-- 対戦の記録。WIN / LOSE を押した瞬間に保存し、直後の通知から取り消せる -->
+    <form id="battleForm" class="battle" autocomplete="off">
+      <div class="sec-head">
+        <span class="label">MATCH<em>対戦を記録</em></span>
         <!-- 非対応ブラウザでは app.js がこのボタンを消す -->
-        <button type="button" class="mic-btn" id="voiceBtn" hidden aria-label="音声で入力">
+        <button type="button" class="mic-btn card" id="voiceBtn" hidden aria-label="音声で入力">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3z"/>
             <path d="M18 11a6 6 0 0 1-12 0M12 17v4M9 21h6" fill="none"
@@ -70,34 +72,27 @@
         </button>
       </div>
 
-      <div class="field">
-        <span class="field__label" id="myCharLabel">自分のキャラ</span>
-        <button type="button" class="picker-btn" id="myChar" data-picker="fighter"
-                aria-labelledby="myCharLabel" aria-haspopup="dialog"></button>
+      <div class="vs">
+        <button type="button" class="card plate plate--p1" id="myChar" data-picker="fighter" aria-haspopup="dialog"></button>
+        <span class="vs__mark" aria-hidden="true">VS</span>
+        <button type="button" class="card plate plate--p2" id="oppChar" data-picker="fighter" aria-haspopup="dialog"></button>
       </div>
+      <div class="card matchup" id="matchupLine"></div>
 
-      <div class="field">
-        <span class="field__label" id="oppCharLabel">相手のキャラ</span>
-        <button type="button" class="picker-btn" id="oppChar" data-picker="fighter"
-                aria-labelledby="oppCharLabel" aria-haspopup="dialog"></button>
-      </div>
+      <span class="label sec-label" id="recentLabel">RECENT<em>最近の相手</em></span>
+      <div class="recent-opps" id="recentOpps"></div>
 
-      <div class="field">
-        <span class="field__label">勝敗</span>
-        <div class="result-toggle">
-          <input type="radio" name="result" id="resWin" value="win" checked>
-          <label for="resWin" class="result-btn result-btn--win">WIN<small>勝ち</small></label>
-          <input type="radio" name="result" id="resLose" value="lose">
-          <label for="resLose" class="result-btn result-btn--lose">LOSE<small>負け</small></label>
-        </div>
-      </div>
-
-      <div class="field">
+      <button type="button" class="memo-toggle" id="memoToggle" aria-expanded="false" aria-controls="memoBox">＋ メモを追加（任意）</button>
+      <div class="memo-box" id="memoBox" hidden>
         <label class="field__label" for="memo">メモ<span class="field__opt">任意</span></label>
         <textarea id="memo" class="textarea" rows="2" maxlength="200" placeholder="立ち回りの反省、崖の攻防、など"></textarea>
       </div>
 
-      <button type="submit" class="btn btn--primary">この対戦を保存する</button>
+      <div class="result">
+        <button type="button" class="rb rb--win" data-result="win"><strong>WIN</strong><small>勝ち</small></button>
+        <button type="button" class="rb rb--lose" data-result="lose"><strong>LOSE</strong><small>負け</small></button>
+      </div>
+      <p class="hint">押した瞬間に記録されます</p>
     </form>
 
     <form id="gspForm" class="card form" autocomplete="off">
@@ -242,6 +237,14 @@
 
 </main>
 
+<nav class="tabs" role="tablist" aria-label="画面の切り替え">
+  <div class="tabs__bar card">
+    <button class="tab is-active" role="tab" data-tab="record"><span>記録</span><i>RECORD</i></button>
+    <button class="tab" role="tab" data-tab="history"><span>履歴</span><i>HISTORY</i></button>
+    <button class="tab" role="tab" data-tab="stats"><span>分析</span><i>STATS</i></button>
+  </div>
+</nav>
+
 <footer class="app-footer">
   <p id="storageNote">データはこの端末のブラウザ (localStorage) にのみ保存されます。</p>
 </footer>
@@ -294,10 +297,10 @@
 <!-- Supabase クライアント。読み込めない環境では sync.js が自動的に
      クラウド同期を無効化し、アプリはローカル動作のまま起動します。 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4/dist/umd/supabase.js"></script>
-<script src="supabase-config.js?v=20261201b"></script>
-<script src="sync.js?v=20261201b"></script>
-<script src="voice.js?v=20261201b"></script>
-<script src="characters.js?v=20261201b"></script>
-<script src="app.js?v=20261201b"></script>
+<script src="supabase-config.js?v=20261201c"></script>
+<script src="sync.js?v=20261201c"></script>
+<script src="voice.js?v=20261201c"></script>
+<script src="characters.js?v=20261201c"></script>
+<script src="app.js?v=20261201c"></script>
 </body>
 </html>
