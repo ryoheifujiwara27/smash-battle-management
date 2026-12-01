@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0d0f16">
 <title>SMASH RECORD - スマブラSP 戦績トラッカー</title>
-<link rel="stylesheet" href="styles.css">
+<!-- 更新時は ?v= の値を変えて、スマホ等のブラウザキャッシュに古いファイルを使わせない -->
+<link rel="stylesheet" href="styles.css?v=20261201">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
 </head>
 <body>
@@ -281,10 +282,10 @@
 <!-- Supabase クライアント。読み込めない環境では sync.js が自動的に
      クラウド同期を無効化し、アプリはローカル動作のまま起動します。 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4/dist/umd/supabase.js"></script>
-<script src="supabase-config.js"></script>
-<script src="sync.js"></script>
-<script src="voice.js"></script>
-<script src="characters.js"></script>
-<script src="app.js"></script>
+<script src="supabase-config.js?v=20261201"></script>
+<script src="sync.js?v=20261201"></script>
+<script src="voice.js?v=20261201"></script>
+<script src="characters.js?v=20261201"></script>
+<script src="app.js?v=20261201"></script>
 </body>
 </html>
