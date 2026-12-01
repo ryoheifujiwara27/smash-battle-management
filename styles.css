@@ -251,17 +251,13 @@ button { font-family: inherit; }
   margin-bottom: 14px;
   padding: 16px;
   border-radius: var(--radius);
-  background: linear-gradient(180deg, var(--panel-top), var(--panel-bot));
+  /* ツヤは背景の一番上の層として描き、高さも上端の一定幅に限る。
+     中身より手前に重ねたり、カードの高さに比例させたりすると、
+     履歴・分析のような縦長のカードで一覧全体が白っぽくかすむ。 */
+  background:
+    linear-gradient(180deg, var(--panel-shine), transparent 56px),
+    linear-gradient(180deg, var(--panel-top), var(--panel-bot) 240px);
   box-shadow: inset 0 1px 0 var(--edge-hi), inset 0 0 0 1px var(--edge), var(--shadow);
-}
-
-.card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(180deg, var(--panel-shine), transparent 40%);
 }
 
 /* カード見出しは英字ラベル風に統一する */
@@ -1885,3 +1881,36 @@ body.is-locked { overflow: hidden; }
 .voice.is-listening .voice__wave i { background: var(--gold-2); }
 
 .card.is-flash { animation: card-flash 1.2s ease-out; }
+
+/* ---------- 件数の多い一覧は枠内でスクロールさせる ---------- */
+
+/* 履歴・ランキング・世界戦闘力の一覧は件数が増えるとページが長くなりすぎるため、
+   一定の高さ（おおよそ 5〜6 件分）で区切って一覧の中だけをスクロールさせる。
+   下端を薄くフェードさせて、続きがあることが分かるようにする。 */
+#historyList, #rankList, #myRankList, #gspList {
+  max-height: min(58vh, 480px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 4px 2px 0;
+  margin-right: -4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+#historyList.is-scrollable, #rankList.is-scrollable, #myRankList.is-scrollable, #gspList.is-scrollable {
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 36px), transparent);
+  padding-bottom: 28px;
+}
+
+/* 最後まで読んだらフェードを外す */
+#historyList.is-scrollable.is-end, #rankList.is-scrollable.is-end,
+#myRankList.is-scrollable.is-end, #gspList.is-scrollable.is-end {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* 高さを区切った flex の一覧では、項目が縮められて潰れないようにする */
+#historyList > li, #rankList > li, #myRankList > li, #gspList > li { flex-shrink: 0; }
+

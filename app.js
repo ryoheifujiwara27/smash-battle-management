@@ -553,6 +553,9 @@
     else if (targetId === 'statsMyChar') renderStats();
     else if (targetId === 'gspChar') renderGspList();
     else if (targetId === 'oppChar') { renderMatchup(); renderRecentOpps(); }
+    if (targetId === 'historyFilter') $('historyList').scrollTop = 0;
+    if (targetId === 'statsMyChar') { $('rankList').scrollTop = 0; $('myRankList').scrollTop = 0; }
+    refreshScrollFades();
   }
 
   /* ---------- 描画: 対戦カード ---------- */
@@ -1191,6 +1194,24 @@
 
   /* ---------- 全体再描画 ---------- */
 
+  /* ---------- 枠内スクロールする一覧 ---------- */
+
+  /* 件数が多い一覧は CSS で高さを区切ってある。続きがあるときだけ下端をフェードさせ、
+     最後までスクロールしたらフェードを外す。非表示のタブでは高さが測れないので、
+     タブを切り替えたときにも測り直す。 */
+  var SCROLL_LISTS = ['historyList', 'rankList', 'myRankList', 'gspList'];
+
+  function updateScrollFade(el) {
+    if (!el || !el.offsetParent) return;
+    var scrollable = el.scrollHeight > el.clientHeight + 4;
+    el.classList.toggle('is-scrollable', scrollable);
+    el.classList.toggle('is-end', scrollable && el.scrollTop + el.clientHeight >= el.scrollHeight - 4);
+  }
+
+  function refreshScrollFades() {
+    for (var i = 0; i < SCROLL_LISTS.length; i++) updateScrollFade($(SCROLL_LISTS[i]));
+  }
+
   function renderAll() {
     renderSummary();
     renderPickerButton('myChar');
@@ -1204,6 +1225,7 @@
     renderGspList();
     renderGspChart();
     renderHeaderSync();
+    refreshScrollFades();
   }
 
   /* ---------- イベント ---------- */
@@ -1437,6 +1459,7 @@
     /* 非表示のパネルは幅が 0 になり、グラフが既定幅のまま描かれてしまう。
        表示に切り替わった時点で実際の幅を測って描き直す。 */
     if (name === 'stats') renderGspChart();
+    refreshScrollFades();
   }
 
   /* ---------- 音声入力 ---------- */
@@ -1837,7 +1860,11 @@
       renderRecentOpps();
     });
     document.addEventListener('click', handleDeleteClick);
-    $('statsSort').addEventListener('change', renderStats);
+    $('statsSort').addEventListener('change', function () { renderStats(); refreshScrollFades(); });
+    SCROLL_LISTS.forEach(function (id) {
+      var el = $(id);
+      el.addEventListener('scroll', function () { updateScrollFade(el); }, { passive: true });
+    });
     $('gspForm').addEventListener('submit', handleGspSubmit);
     $('gspList').addEventListener('click', handleGspDeleteClick);
 
