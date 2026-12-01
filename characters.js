@@ -55,7 +55,7 @@ var SERIES = {
   kingdomhearts:{ label: 'キングダムハーツ',  colors: ['#3f4f8c', '#7f8fd6'] }
 };
 
-/* ファイター一覧（ファイター番号順・全 86 種） */
+/* ファイター一覧（ファイター番号順・全 86 種）。キャラ選択画面では yomi（読み）を使って50音順に並べ替えて表示する */
 var FIGHTERS = [
   { name: 'マリオ',            slug: 'mario',             series: 'mario' },
   { name: 'ドンキーコング',    slug: 'donkey_kong',       series: 'dk' },
@@ -86,7 +86,7 @@ var FIGHTERS = [
   { name: 'ミュウツー',        slug: 'mewtwo',            series: 'pokemon' },
   { name: 'ロイ',              slug: 'roy',               series: 'fireemblem' },
   { name: 'クロム',            slug: 'chrom',             series: 'fireemblem' },
-  { name: 'Mr.ゲーム&ウォッチ', slug: 'mr_game_and_watch', series: 'gameandwatch' },
+  { name: 'Mr.ゲーム&ウォッチ', slug: 'mr_game_and_watch', series: 'gameandwatch', yomi: 'ミスターゲームアンドウォッチ' },
   { name: 'メタナイト',        slug: 'meta_knight',       series: 'kirby' },
   { name: 'ピット',            slug: 'pit',               series: 'kidicarus' },
   { name: 'ブラックピット',    slug: 'dark_pit',          series: 'kidicarus' },
@@ -106,13 +106,13 @@ var FIGHTERS = [
   { name: 'ウルフ',            slug: 'wolf',              series: 'starfox' },
   { name: 'むらびと',          slug: 'villager',          series: 'animalcrossing' },
   { name: 'ロックマン',        slug: 'mega_man',          series: 'megaman' },
-  { name: 'Wii Fit トレーナー', slug: 'wii_fit_trainer',  series: 'wiifit' },
+  { name: 'Wii Fit トレーナー', slug: 'wii_fit_trainer',  series: 'wiifit', yomi: 'ウィーフィットトレーナー' },
   { name: 'ロゼッタ&チコ',     slug: 'rosalina',          series: 'mario' },
   { name: 'リトル・マック',    slug: 'little_mac',        series: 'punchout' },
   { name: 'ゲッコウガ',        slug: 'greninja',          series: 'pokemon' },
-  { name: 'Mii 格闘タイプ',    slug: 'mii_brawler',       series: 'mii' },
-  { name: 'Mii 剣術タイプ',    slug: 'mii_swordfighter',  series: 'mii' },
-  { name: 'Mii 射撃タイプ',    slug: 'mii_gunner',        series: 'mii' },
+  { name: 'Mii 格闘タイプ',    slug: 'mii_brawler',       series: 'mii', yomi: 'ミーカクトウタイプ' },
+  { name: 'Mii 剣術タイプ',    slug: 'mii_swordfighter',  series: 'mii', yomi: 'ミーケンジュツタイプ' },
+  { name: 'Mii 射撃タイプ',    slug: 'mii_gunner',        series: 'mii', yomi: 'ミーシャゲキタイプ' },
   { name: 'パルテナ',          slug: 'palutena',          series: 'kidicarus' },
   { name: 'パックマン',        slug: 'pac_man',           series: 'pacman' },
   { name: 'ルフレ',            slug: 'robin',             series: 'fireemblem' },
@@ -133,7 +133,7 @@ var FIGHTERS = [
   { name: 'ガオガエン',        slug: 'incineroar',        series: 'pokemon' },
   { name: 'パックンフラワー',  slug: 'piranha_plant',     series: 'mario' },
   { name: 'ジョーカー',        slug: 'joker',             series: 'persona' },
-  { name: '勇者',              slug: 'hero',              series: 'dragonquest' },
+  { name: '勇者',              slug: 'hero',              series: 'dragonquest', yomi: 'ユウシャ' },
   { name: 'バンジョー&カズーイ', slug: 'banjo_kazooie',   series: 'banjo' },
   { name: 'テリー',            slug: 'terry',             series: 'fatalfury' },
   { name: 'ベレト/ベレス',     slug: 'byleth',            series: 'fireemblem' },
