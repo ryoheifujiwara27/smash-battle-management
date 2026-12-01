@@ -249,12 +249,43 @@
   }
 
   var toastTimer = null;
-  function showToast(message) {
+  /**
+   * 画面下に短い通知を出す。action を渡すと右端にボタン（例: 取り消す）を付け、
+   * 押せるように少し長めに表示する。
+   */
+  function showToast(message, action) {
     var el = $('toast');
-    el.textContent = message;
+    el.innerHTML = '';
+    var text = document.createElement('span');
+    text.className = 'toast__text';
+    text.textContent = message;
+    el.appendChild(text);
+    if (action) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toast__action';
+      btn.textContent = action.label;
+      btn.addEventListener('click', function () {
+        el.classList.remove('is-visible');
+        action.onClick();
+      });
+      el.appendChild(btn);
+    }
+    el.classList.toggle('has-action', !!action);
     el.classList.add('is-visible');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.classList.remove('is-visible'); }, 2400);
+    toastTimer = setTimeout(function () { el.classList.remove('is-visible'); }, action ? 5000 : 2400);
+  }
+
+  /* 狭い場所で使う短い呼び名（characters.js の short）。なければ正式名 */
+  function shortName(name) {
+    var f = FIGHTER_BY_NAME[name];
+    return (f && f.short) || name;
+  }
+
+  function seriesOf(name) {
+    var f = FIGHTER_BY_NAME[name];
+    return (f && SERIES[f.series]) || null;
   }
 
   /* ---------- キャラアイコン ---------- */
@@ -385,6 +416,7 @@
   function renderPickerButton(targetId) {
     var btn = $(targetId);
     if (!btn) return;
+    if (targetId === 'myChar' || targetId === 'oppChar') { renderPlate(targetId); return; }
     var value = picks[targetId];
     btn.innerHTML = '';
 
@@ -402,6 +434,43 @@
     caret.className = 'picker-btn__caret';
     caret.setAttribute('aria-hidden', 'true');
     btn.appendChild(caret);
+  }
+
+  /** 記録画面の対戦プレート（自分 / 相手）。タップでキャラ選択を開く */
+  function renderPlate(targetId) {
+    var btn = $(targetId);
+    var name = picks[targetId];
+    var series = seriesOf(name);
+    var colors = series ? series.colors : ['#5a6076', '#8a90a6'];
+    var mine = targetId === 'myChar';
+    btn.innerHTML = '';
+
+    var glow = document.createElement('span');
+    glow.className = 'plate__glow';
+    glow.style.background = 'radial-gradient(circle, ' + colors[1] + ', transparent 70%)';
+    btn.appendChild(glow);
+
+    var role = document.createElement('span');
+    role.className = 'plate__role';
+    role.textContent = mine ? 'P1 · YOU' : 'OPPONENT';
+    btn.appendChild(role);
+
+    var nm = document.createElement('span');
+    nm.className = 'plate__name' + (name.length > 7 ? ' plate__name--long' : '');
+    nm.textContent = name;
+    btn.appendChild(nm);
+
+    var sub = document.createElement('span');
+    sub.className = 'plate__series';
+    sub.textContent = series ? series.label : '';
+    btn.appendChild(sub);
+
+    var bar = document.createElement('span');
+    bar.className = 'plate__bar';
+    bar.style.background = 'linear-gradient(90deg, ' + colors[0] + ', ' + colors[1] + ')';
+    btn.appendChild(bar);
+
+    btn.setAttribute('aria-label', (mine ? '自分のキャラ: ' : '相手のキャラ: ') + name + '（タップで変更）');
   }
 
   function buildFighterTile(name, isAllTile, selected) {
@@ -483,6 +552,7 @@
     if (targetId === 'historyFilter') renderHistory();
     else if (targetId === 'statsMyChar') renderStats();
     else if (targetId === 'gspChar') renderGspList();
+    else if (targetId === 'oppChar') { renderMatchup(); renderRecentOpps(); }
   }
 
   /* ---------- 描画: 対戦カード ---------- */
@@ -561,14 +631,126 @@
 
   /* ---------- 描画: サマリー ---------- */
 
+  /* 今日（端末の時刻で 0 時区切り）の成績と、通算の成績 */
+  var TRACK_MAX = 20;
+
+  function startOfToday() {
+    var d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  }
+
   function renderSummary() {
-    var total = battles.length;
+    var since = startOfToday();
+    /* battles は新しい順に並んでいる */
+    var today = battles.filter(function (b) { return new Date(b.date).getTime() >= since; });
     var win = 0;
-    for (var i = 0; i < total; i++) if (battles[i].result === 'win') win++;
-    $('sumTotal').textContent = total;
-    $('sumWin').textContent = win;
-    $('sumLose').textContent = total - win;
-    $('sumRate').textContent = total ? winRate(win, total).toFixed(1) + '%' : '-';
+    for (var i = 0; i < today.length; i++) if (today[i].result === 'win') win++;
+    var lose = today.length - win;
+
+    var rateEl = $('todayRate');
+    if (today.length) {
+      rateEl.innerHTML = '';
+      rateEl.appendChild(document.createTextNode(String(Math.round(win / today.length * 100))));
+      var pct = document.createElement('small');
+      pct.textContent = '%';
+      rateEl.appendChild(pct);
+    } else {
+      rateEl.textContent = '--';
+    }
+    $('todayWin').textContent = win + ' WIN';
+    $('todayLose').textContent = lose + ' LOSE';
+
+    /* 勝敗のバー: 古い順に左から並べる */
+    var track = $('todayTrack');
+    track.innerHTML = '';
+    var recent = today.slice(0, TRACK_MAX).reverse();
+    for (var j = 0; j < recent.length; j++) {
+      var seg = document.createElement('span');
+      if (recent[j].result === 'lose') seg.className = 'l';
+      track.appendChild(seg);
+    }
+    track.hidden = recent.length === 0;
+    $('todayEmpty').hidden = recent.length > 0;
+
+    /* 連勝・連敗（今日の分だけ数える） */
+    var streak = 0;
+    for (var k = 0; k < today.length && today[k].result === today[0].result; k++) streak++;
+    var streakEl = $('todayStreak');
+    streakEl.textContent = streak >= 2 ? streak + (today[0].result === 'win' ? '連勝中' : '連敗中') : '';
+    streakEl.className = 'today__streak' + (today.length && today[0].result === 'lose' ? ' is-lose' : '');
+
+    var total = battles.length;
+    var allWin = 0;
+    for (var m = 0; m < total; m++) if (battles[m].result === 'win') allWin++;
+    $('todayTotal').textContent = total
+      ? '通算 ' + total + '戦 · ' + Math.round(allWin / total * 100) + '%'
+      : 'まだ記録がありません';
+  }
+
+  /* 選んでいる相手キャラとの通算成績 */
+  function renderMatchup() {
+    var opp = picks.oppChar;
+    var el = $('matchupLine');
+    var win = 0, lose = 0;
+    for (var i = 0; i < battles.length; i++) {
+      if (battles[i].oppChar !== opp) continue;
+      if (battles[i].result === 'win') win++; else lose++;
+    }
+    el.innerHTML = '';
+    var k = document.createElement('span');
+    k.className = 'matchup__key';
+    k.textContent = shortName(opp) + '戦の通算';
+    el.appendChild(k);
+    var v = document.createElement('b');
+    v.className = 'matchup__val';
+    if (win + lose) {
+      v.textContent = win + ' - ' + lose;
+      var r = document.createElement('i');
+      r.textContent = Math.round(win / (win + lose) * 100) + '%';
+      v.appendChild(r);
+    } else {
+      v.className += ' is-first';
+      v.textContent = '初対戦';
+    }
+    el.appendChild(v);
+  }
+
+  /* 最近当たった相手（新しい順・重複なし）。タップで相手キャラに設定 */
+  var RECENT_OPPS = 5;
+  function renderRecentOpps() {
+    var box = $('recentOpps');
+    var seen = {};
+    var list = [];
+    for (var i = 0; i < battles.length && list.length < RECENT_OPPS; i++) {
+      var n = battles[i].oppChar;
+      if (!seen[n] && FIGHTER_BY_NAME[n]) { seen[n] = true; list.push(n); }
+    }
+    box.innerHTML = '';
+    for (var j = 0; j < list.length; j++) {
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'opp-chip card' + (list[j] === picks.oppChar ? ' is-selected' : '');
+      chip.dataset.value = list[j];
+      chip.setAttribute('aria-pressed', list[j] === picks.oppChar ? 'true' : 'false');
+      chip.setAttribute('aria-label', '相手を' + list[j] + 'にする');
+      var dot = document.createElement('i');
+      var series = seriesOf(list[j]);
+      dot.style.background = series ? series.colors[1] : '#8a90a6';
+      chip.appendChild(dot);
+      var label = document.createElement('span');
+      label.textContent = shortName(list[j]);
+      chip.appendChild(label);
+      box.appendChild(chip);
+    }
+    var more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'opp-chip opp-chip--more card';
+    more.dataset.more = '1';
+    more.setAttribute('aria-label', 'すべてのキャラから選ぶ');
+    more.textContent = list.length ? '＋' : '＋ 相手を選ぶ';
+    box.appendChild(more);
+    $('recentLabel').hidden = list.length === 0;
   }
 
   /* ---------- 描画: 履歴 ---------- */
@@ -1013,6 +1195,8 @@
     renderSummary();
     renderPickerButton('myChar');
     renderPickerButton('oppChar');
+    renderMatchup();
+    renderRecentOpps();
     renderPickerButton('historyFilter');
     renderPickerButton('statsMyChar');
     renderHistory();
@@ -1024,19 +1208,18 @@
 
   /* ---------- イベント ---------- */
 
-  function handleSubmit(e) {
-    e.preventDefault();
+  /* WIN / LOSE を押した瞬間に保存する。押し間違いは通知の「取り消す」で戻す */
+  function saveBattle(result) {
     var myChar = picks.myChar;
     var oppChar = picks.oppChar;
-    var resultEl = document.querySelector('input[name="result"]:checked');
-    if (!myChar || !oppChar || !resultEl) { showToast('キャラクターを選択してください'); return; }
+    if (!myChar || !oppChar) { showToast('キャラクターを選択してください'); return; }
 
     var battle = {
       id: createId(),
       date: new Date().toISOString(),
       myChar: myChar,
       oppChar: oppChar,
-      result: resultEl.value,
+      result: result,
       memo: $('memo').value.trim(),
       deleted: false,
       updatedAt: new Date().toISOString()
@@ -1051,8 +1234,47 @@
     savePrefs();
 
     $('memo').value = '';
+    setMemoOpen(false);
+    clearSuggestion();
     renderAll();
-    showToast(battle.result === 'win' ? '勝利を記録しました！' : '敗北を記録しました');
+    showToast((result === 'win' ? '勝ち' : '負け') + ' vs ' + shortName(oppChar) + ' を記録しました', {
+      label: '取り消す',
+      onClick: function () { undoBattle(battle.id); }
+    });
+  }
+
+  /* 直前の記録を取り消す。同期済みでも消えるよう、通常の削除と同じく墓標を残す */
+  function undoBattle(id) {
+    var target = null;
+    for (var i = 0; i < battles.length; i++) if (battles[i].id === id) { target = battles[i]; break; }
+    if (!target) return;
+    entomb(target);
+    battles = battles.filter(function (b) { return b.id !== id; });
+    saveBattles();
+    saveTombstones();
+    syncSoon();
+    if (target.memo) { $('memo').value = target.memo; setMemoOpen(true); }
+    renderAll();
+    showToast('記録を取り消しました');
+  }
+
+  function handleSubmit(e) { e.preventDefault(); }
+
+  function setMemoOpen(open) {
+    $('memoBox').hidden = !open;
+    $('memoToggle').hidden = open;
+    $('memoToggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  /* 音声入力で聞き取った勝敗を、押すべきボタンとして目立たせる（自動保存はしない） */
+  function suggestResult(result) {
+    clearSuggestion();
+    var btn = document.querySelector('.rb[data-result="' + result + '"]');
+    if (btn) { btn.classList.add('is-suggested'); btn.focus(); }
+  }
+  function clearSuggestion() {
+    var els = document.querySelectorAll('.rb.is-suggested');
+    for (var i = 0; i < els.length; i++) els[i].classList.remove('is-suggested');
   }
 
   /* 数値は「12,500,000」「1250万」のような入力も受け付ける */
@@ -1283,16 +1505,15 @@
     var filled = [];
     if (g.myChar) { picks.myChar = g.myChar; renderPickerButton('myChar'); filled.push('自分: ' + g.myChar); }
     if (g.oppChar) { picks.oppChar = g.oppChar; renderPickerButton('oppChar'); filled.push('相手: ' + g.oppChar); }
-    if (g.result) {
-      $(g.result === 'win' ? 'resWin' : 'resLose').checked = true;
-      filled.push(g.result === 'win' ? 'WIN' : 'LOSE');
-    }
+    if (g.oppChar) { renderMatchup(); renderRecentOpps(); }
 
     switchTab('record');
-    showToast(filled.join(' / ') + (g.result ? '' : '（勝敗は聞き取れませんでした）'));
-
-    /* 足りない項目に注意を向ける */
-    if (!g.result) $('resWin').focus();
+    if (g.result) {
+      suggestResult(g.result);
+      showToast(filled.join(' / ') + ' → ' + (g.result === 'win' ? 'WIN' : 'LOSE') + ' を押すと記録します');
+    } else {
+      showToast(filled.join(' / ') + '（勝敗は聞き取れませんでした）');
+    }
   }
 
   function initVoice() {
@@ -1557,7 +1778,7 @@
     var resolved = choice === 'auto' ? (themeMedia && themeMedia.matches ? 'light' : 'dark') : choice;
     document.documentElement.setAttribute('data-theme', resolved);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', resolved === 'light' ? '#f3f4f8' : '#0d0f16');
+    if (meta) meta.setAttribute('content', resolved === 'light' ? '#e7e8ee' : '#08080c');
     var btn = $('themeBtn');
     if (btn) {
       btn.textContent = THEME_ICON[choice];
@@ -1601,6 +1822,20 @@
     picks.oppChar = FIGHTER_BY_NAME[prefs.oppChar] ? prefs.oppChar : FIGHTERS[0].name;
 
     $('battleForm').addEventListener('submit', handleSubmit);
+    var rbs = document.querySelectorAll('.rb[data-result]');
+    for (var r = 0; r < rbs.length; r++) {
+      rbs[r].addEventListener('click', function (e) { saveBattle(e.currentTarget.dataset.result); });
+    }
+    $('memoToggle').addEventListener('click', function () { setMemoOpen(true); $('memo').focus(); });
+    $('recentOpps').addEventListener('click', function (e) {
+      var chip = e.target.closest('.opp-chip');
+      if (!chip) return;
+      if (chip.dataset.more) { openPicker('oppChar'); return; }
+      picks.oppChar = chip.dataset.value;
+      renderPickerButton('oppChar');
+      renderMatchup();
+      renderRecentOpps();
+    });
     document.addEventListener('click', handleDeleteClick);
     $('statsSort').addEventListener('change', renderStats);
     $('gspForm').addEventListener('submit', handleGspSubmit);
